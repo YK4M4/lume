@@ -70,8 +70,8 @@ fn parse_primary_test_7() {
     assert_eq!(
         parse_primary_err(""),
         ParserError::UnexpectedToken {
-            expected: Int(0),
-            found: Eof,
+            expected: Token::Int(0),
+            found: Token::Eof,
             pos: 0
         }
     )
@@ -82,7 +82,7 @@ fn parse_primary_test_8() {
     assert_eq!(
         parse_primary_err("+"),
         ParserError::UnexpectedToken {
-            expected: Int(0),
+            expected: Token::Int(0),
             found: Token::OpPlus,
             pos: 0
         }

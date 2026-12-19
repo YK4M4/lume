@@ -12,10 +12,11 @@ pub struct Script {
 pub struct Field {
     pub name: String,
     pub ty: Type,
-    pub init: Option<Stmt>,
+    pub init: Option<Expr>,
 }
 
 #[derive(Debug, Clone, PartialEq)]
+//TODO add fn as_type to convert Type -> Token
 pub enum Type {
     I8,
     I16,
@@ -23,6 +24,20 @@ pub enum Type {
     U8,
     U16,
     U32,
+}
+
+impl Type {
+    pub fn from_token(tk: &Token) -> Option<Self> {
+        match tk {
+            Token::KwI8 => Some(Type::I8),
+            Token::KwI16 => Some(Type::I16),
+            Token::KwI32 => Some(Type::I32),
+            Token::KwU8 => Some(Type::U8),
+            Token::KwU16 => Some(Type::U16),
+            Token::KwU32 => Some(Type::U32),
+            _ => None,
+        }
+    }
 }
 
 #[derive(Debug, Clone, PartialEq)]

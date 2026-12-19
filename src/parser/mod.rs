@@ -1,7 +1,6 @@
 use crate::ast::Stmt::Out;
 use crate::ast::*;
 use crate::lexer::Lexer;
-use crate::token::Token::{Eof, Int};
 use crate::token::{LexError, Token};
 
 pub struct Parser {
@@ -106,10 +105,10 @@ impl Parser {
                 self.expect(&Token::OpAssign)?;
                 let expr = self.parse_expr()?;
                 self.expect(&Token::SepSemicolon)?;
-                return Ok(Stmt::Assign {
+                Ok(Stmt::Assign {
                     target: s.clone(),
                     value: expr,
-                });
+                })
             }
 
             Token::OpArrow => {
@@ -126,24 +125,63 @@ impl Parser {
                 }
                 self.expect(&Token::SepRParen)?;
                 self.expect(&Token::SepSemicolon)?;
-                return Ok(Out(args));
+                Ok(Out(args))
             }
 
-            _ => {
+            _ => Err(ParserError::UnexpectedToken {
+                expected: Token::Int(0),
+                found: tk,
+                pos: self.pos,
+            }),
+        }
+    }
+
+    pub fn parse_field(&mut self) -> Result<Field, ParserError> {
+        let name: String;
+        let tk1 = self.peek();
+        if let Token::Ident(nm) = tk1 {
+            name = nm.clone();
+            self.advance();
+        } else {
+            return Err(ParserError::UnexpectedToken {
+                expected: Token::Ident(String::new()),
+                found: tk1.clone(),
+                pos: self.pos,
+            });
+        }
+
+        self.expect(&Token::SepColon)?;
+        let ty = match Type::from_token(self.peek()) {
+            Some(t) => {
+                self.advance();
+                t
+            }
+            None => {
                 return Err(ParserError::UnexpectedToken {
-                    expected: Token::Int(0),
-                    found: tk,
+                    expected: Token::KwI16,
+                    found: self.peek().clone(),
                     pos: self.pos,
                 });
             }
-        }
+        };
+
+        let init = if self.peek() == &Token::OpAssign {
+            self.advance();
+            Some(self.parse_expr()?)
+        } else {
+            None
+        };
+
+        self.expect(&Token::SepSemicolon)?;
+
+        Ok(Field { name, ty, init })
     }
 }
 
 impl Parser {
     //private
     fn peek(&self) -> &Token {
-        return &self.tokens[self.pos];
+        &self.tokens[self.pos]
     }
 
     //нет проверки за выход на лимит, надо сделать грамотную обвязку вокруг Eof
@@ -156,13 +194,13 @@ impl Parser {
     fn expect(&mut self, expect: &Token) -> Result<(), ParserError> {
         if self.peek() == expect {
             self.advance();
-            return Ok(());
+            Ok(())
         } else {
-            return Err(ParserError::UnexpectedToken {
+            Err(ParserError::UnexpectedToken {
                 expected: expect.clone(),
                 found: self.peek().clone(),
                 pos: self.pos,
-            });
+            })
         }
     }
 }
