@@ -48,15 +48,13 @@ impl Parser {
             Token::SepLParen => {
                 let expr = self.parse_expr()?;
                 self.expect(&Token::SepRParen)?;
-                return Ok(expr);
+                Ok(expr)
             }
-            _ => {
-                return Err(ParserError::UnexpectedToken {
-                    expected: Token::Int(0),
-                    found: a.clone(),
-                    pos: self.pos - 1,
-                });
-            }
+            _ => Err(ParserError::UnexpectedToken {
+                expected: Token::Int(0),
+                found: a.clone(),
+                pos: self.pos - 1,
+            }),
         }
     }
 
@@ -175,6 +173,18 @@ impl Parser {
         self.expect(&Token::SepSemicolon)?;
 
         Ok(Field { name, ty, init })
+    }
+
+    pub fn parse_field_list(&mut self) -> Result<Vec<Field>, ParserError> {
+        let mut fields: Vec<Field> = Vec::new();
+        loop {
+            if matches!(self.peek(), &Token::Ident(_)) {
+                fields.push(self.parse_field()?);
+            } else {
+                break;
+            }
+        }
+        Ok(fields)
     }
 }
 
