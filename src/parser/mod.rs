@@ -1,6 +1,7 @@
 use crate::ast::Stmt::Out;
 use crate::ast::*;
 use crate::lexer::Lexer;
+use crate::token::Token::{Eof, Int};
 use crate::token::{LexError, Token};
 
 pub struct Parser {
