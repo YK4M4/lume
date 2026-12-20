@@ -186,17 +186,49 @@ impl Parser {
         }
         Ok(fields)
     }
+
+    pub fn parse_script(&mut self) -> Result<Script, ParserError> {
+        self.expect(&Token::KwIn)?;
+        self.expect(&Token::SepColon)?;
+        let in_fields = self.parse_field_list()?;
+
+        let state_fields = if !self.contains_state() {
+            Vec::new()
+        } else {
+            self.expect(&Token::KwState)?;
+            self.expect(&Token::SepColon)?;
+            self.parse_field_list()?
+        };
+
+        self.expect(&Token::KwOut)?;
+        self.expect(&Token::SepColon)?;
+        let out_fields = self.parse_field_list()?;
+
+        self.expect(&Token::KwRun)?;
+        self.expect(&Token::SepColon)?;
+        let mut run_block = Vec::new();
+        while self.peek() != &Token::Eof {
+            run_block.push(self.parse_stmt()?);
+        }
+
+        self.expect(&Token::Eof)?;
+        Ok(Script {
+            in_fields,
+            state_fields,
+            out_fields,
+            run_block,
+        })
+    }
 }
 
 impl Parser {
     //private
     fn peek(&self) -> &Token {
-        &self.tokens[self.pos]
+        self.tokens.get(self.pos).unwrap_or(&Token::Eof)
     }
 
-    //нет проверки за выход на лимит, надо сделать грамотную обвязку вокруг Eof
     fn advance(&mut self) -> &Token {
-        let out = &self.tokens[self.pos];
+        let out = &self.tokens.get(self.pos).unwrap_or(&Token::Eof);
         self.pos += 1;
         out
     }
@@ -212,6 +244,10 @@ impl Parser {
                 pos: self.pos,
             })
         }
+    }
+
+    fn contains_state(&self) -> bool {
+        self.tokens.contains(&Token::KwState)
     }
 }
 
