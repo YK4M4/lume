@@ -43,8 +43,8 @@ impl Parser {
     pub fn parse_primary(&mut self) -> Result<Expr, ParserError> {
         let a = self.advance();
         match a {
-            Token::Int(i) => return Ok(Expr::Int(*i)),
-            Token::Ident(s) => return Ok(Expr::Ident(s.clone())),
+            Token::Int(i) => Ok(Expr::Int(*i)),
+            Token::Ident(s) => Ok(Expr::Ident(s.clone())),
             Token::SepLParen => {
                 let expr = self.parse_expr()?;
                 self.expect(&Token::SepRParen)?;

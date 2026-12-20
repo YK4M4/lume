@@ -27,6 +27,17 @@ pub enum Type {
 }
 
 impl Type {
+    pub fn size(&self) -> usize {
+        match self {
+            Type::I8 => 1,
+            Type::U8 => 1,
+            Type::I16 => 2,
+            Type::U16 => 2,
+            Type::I32 => 4,
+            Type::U32 => 4,
+        }
+    }
+
     pub fn from_token(tk: &Token) -> Option<Self> {
         match tk {
             Token::KwI8 => Some(Type::I8),

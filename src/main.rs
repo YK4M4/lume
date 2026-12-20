@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 
+mod analyzer;
 mod ast;
 mod lexer;
 mod parser;

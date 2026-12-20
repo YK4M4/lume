@@ -37,9 +37,9 @@ impl Lexer {
             '-' => {
                 if self.is_not_end() && self.ch[self.index] == '>' {
                     self.index += 1;
-                    return Ok(Token::OpArrow);
+                    Ok(Token::OpArrow)
                 } else {
-                    return Ok(Token::OpMinus);
+                    Ok(Token::OpMinus)
                 }
             }
             '=' => Ok(Token::OpAssign),
@@ -47,9 +47,7 @@ impl Lexer {
             '/' => Ok(Token::OpDiv),
             //custom data
             '0'..='9' => Ok(Token::Int(self.read_int())),
-            c if c.is_ascii_alphabetic() || c == '_' => {
-                return Ok(mapping_word(self.read_word()));
-            }
+            c if c.is_ascii_alphabetic() || c == '_' => Ok(mapping_word(self.read_word())),
             _ => Err(LexError::UnexpectedChar(c, self.index - 1)),
         }
     }
