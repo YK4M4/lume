@@ -84,43 +84,8 @@ impl Analyzer {
     pub fn analyze(&self, script: &Script) -> Result<(), AnalyzeError> {
         for stmt in &script.run_block {
             match stmt {
-                Stmt::Assign { target, value } => {
-                    let Some(sym) = self.symbols.get(target) else {
-                        return Err(AnalyzeError::UnknownSymbol {
-                            name: target.clone(),
-                        });
-                    };
-
-                    if let Some(t) = self.infer_expr(value)?
-                        && t != sym.ty
-                    {
-                        return Err(AnalyzeError::TypeMismatch {
-                            expected: sym.ty.clone(),
-                            found: t,
-                            about: format!("in assign {}", target),
-                        });
-                    }
-                }
-                Stmt::Out(arr) => {
-                    if arr.len() != script.out_fields.len() {
-                        return Err(AnalyzeError::OutArityMismatch {
-                            expected: script.out_fields.len(),
-                            found: arr.len(),
-                        });
-                    }
-                    for (expr, Field { ty, name, .. }) in arr.iter().zip(&script.out_fields) {
-                        let found = self.infer_expr(expr)?;
-                        if let Some(t) = found
-                            && &t != ty
-                        {
-                            return Err(AnalyzeError::TypeMismatch {
-                                expected: ty.clone(),
-                                found: t,
-                                about: format!("in out-field {}", name),
-                            });
-                        }
-                    }
-                }
+                Stmt::Assign { target, value } => self.check_assign(target, value)?,
+                Stmt::Out(arr) => self.check_out(arr, script)?,
             }
         }
 
@@ -129,6 +94,51 @@ impl Analyzer {
 }
 
 impl Analyzer {
+    fn check_missmatch_type(
+        &self,
+        expr: &Expr,
+        expected: &Type,
+        about: String,
+    ) -> Result<(), AnalyzeError> {
+        if let Some(t) = self.infer_expr(expr)?
+            && t != *expected
+        {
+            return Err(AnalyzeError::TypeMismatch {
+                expected: expected.clone(),
+                found: t,
+                about,
+            });
+        }
+
+        Ok(())
+    }
+
+    fn check_assign(&self, target: &str, value: &Expr) -> Result<(), AnalyzeError> {
+        let Some(sym) = self.symbols.get(target) else {
+            return Err(AnalyzeError::UnknownSymbol {
+                name: target.to_owned(),
+            });
+        };
+
+        self.check_missmatch_type(value, &sym.ty, format!("in assign {}", target))?;
+
+        Ok(())
+    }
+
+    fn check_out(&self, arr: &[Expr], script: &Script) -> Result<(), AnalyzeError> {
+        if arr.len() != script.out_fields.len() {
+            return Err(AnalyzeError::OutArityMismatch {
+                expected: script.out_fields.len(),
+                found: arr.len(),
+            });
+        }
+        for (expr, Field { ty, name, .. }) in arr.iter().zip(&script.out_fields) {
+            self.check_missmatch_type(expr, ty, format!("in out field {}", name))?;
+        }
+
+        Ok(())
+    }
+
     fn write_to_hash(
         fd: &Field,
         symbols: &mut HashMap<String, Symbol>,

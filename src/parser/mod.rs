@@ -98,33 +98,8 @@ impl Parser {
     pub fn parse_stmt(&mut self) -> Result<Stmt, ParserError> {
         let tk = self.peek().clone();
         match &tk {
-            Token::Ident(s) => {
-                self.advance();
-                self.expect(&Token::OpAssign)?;
-                let expr = self.parse_expr()?;
-                self.expect(&Token::SepSemicolon)?;
-                Ok(Stmt::Assign {
-                    target: s.clone(),
-                    value: expr,
-                })
-            }
-
-            Token::OpArrow => {
-                self.advance();
-                self.expect(&Token::SepLParen)?;
-                let mut args = Vec::new();
-                loop {
-                    args.push(self.parse_expr()?);
-                    if self.peek() != &Token::SepComma {
-                        break;
-                    } else {
-                        self.advance();
-                    }
-                }
-                self.expect(&Token::SepRParen)?;
-                self.expect(&Token::SepSemicolon)?;
-                Ok(Out(args))
-            }
+            Token::Ident(s) => self.check_syntx_ident(s),
+            Token::OpArrow => self.check_syntx_out(),
 
             _ => Err(ParserError::UnexpectedToken {
                 expected: Token::Int(0),
@@ -248,6 +223,34 @@ impl Parser {
 
     fn contains_state(&self) -> bool {
         self.tokens.contains(&Token::KwState)
+    }
+
+    fn check_syntx_ident(&mut self, ident: &str) -> Result<Stmt, ParserError> {
+        self.advance();
+        self.expect(&Token::OpAssign)?;
+        let expr = self.parse_expr()?;
+        self.expect(&Token::SepSemicolon)?;
+        Ok(Stmt::Assign {
+            target: ident.to_owned(),
+            value: expr,
+        })
+    }
+
+    fn check_syntx_out(&mut self) -> Result<Stmt, ParserError> {
+        self.advance();
+        self.expect(&Token::SepLParen)?;
+        let mut args = Vec::new();
+        loop {
+            args.push(self.parse_expr()?);
+            if self.peek() != &Token::SepComma {
+                break;
+            } else {
+                self.advance();
+            }
+        }
+        self.expect(&Token::SepRParen)?;
+        self.expect(&Token::SepSemicolon)?;
+        Ok(Out(args))
     }
 }
 
