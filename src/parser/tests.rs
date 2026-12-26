@@ -264,11 +264,11 @@ state:
     avg_speed:i32 = 0;
 out:
     data_board_speed:i32;
-    avg_speed:i32;
+    avg_speed_out:i32;
 run:
     speed_1 = speed_1 + speed_2;
-    avg_speed = (avg_speed + speed_1) / 2;
-    -> (speed_1, avg_speed);
+    avg_speed_out = (avg_speed + speed_1) / 2;
+    -> (speed_1, avg_speed_out);
         "#;
 
     let p = parse_script_ok(src);
@@ -290,7 +290,7 @@ run:
         p.out_fields,
         vec![
             field("data_board_speed", Type::I32, None),
-            field("avg_speed", Type::I32, None)
+            field("avg_speed_out", Type::I32, None)
         ]
     );
 
@@ -302,14 +302,14 @@ run:
                 bin(ident("speed_1"), Token::OpPlus, ident("speed_2"))
             ),
             stmt_assign(
-                "avg_speed",
+                "avg_speed_out",
                 bin(
                     bin(ident("avg_speed"), Token::OpPlus, ident("speed_1")),
                     Token::OpDiv,
                     int(2)
                 )
             ),
-            Stmt::Out(vec![ident("speed_1"), ident("avg_speed")])
+            Stmt::Out(vec![ident("speed_1"), ident("avg_speed_out")])
         ]
     )
 }

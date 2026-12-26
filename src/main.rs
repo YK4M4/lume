@@ -4,6 +4,7 @@ mod analyzer;
 mod ast;
 mod lexer;
 mod parser;
+mod pipeline;
 mod token;
 
 fn main() {

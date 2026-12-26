@@ -81,10 +81,11 @@ impl Analyzer {
         Ok(out)
     }
 
+    //TODO не проверяется state поле
     pub fn analyze(&self, script: &Script) -> Result<(), AnalyzeError> {
         for stmt in &script.run_block {
             match stmt {
-                Stmt::Assign { target, value } => self.check_assign(target, value)?,
+                Stmt::Assign { target, value } => self.check_assign(target, &value)?,
                 Stmt::Out(arr) => self.check_out(arr, script)?,
             }
         }
@@ -94,14 +95,14 @@ impl Analyzer {
 }
 
 impl Analyzer {
-    fn check_missmatch_type(
+    fn check_mismatch_type(
         &self,
         expr: &Expr,
         expected: &Type,
         about: String,
     ) -> Result<(), AnalyzeError> {
         if let Some(t) = self.infer_expr(expr)?
-            && t != *expected
+            && &t != expected
         {
             return Err(AnalyzeError::TypeMismatch {
                 expected: expected.clone(),
@@ -116,11 +117,11 @@ impl Analyzer {
     fn check_assign(&self, target: &str, value: &Expr) -> Result<(), AnalyzeError> {
         let Some(sym) = self.symbols.get(target) else {
             return Err(AnalyzeError::UnknownSymbol {
-                name: target.to_owned(),
+                name: target.to_string(),
             });
         };
 
-        self.check_missmatch_type(value, &sym.ty, format!("in assign {}", target))?;
+        self.check_mismatch_type(value, &sym.ty, format!("in assign {}", target))?;
 
         Ok(())
     }
@@ -133,7 +134,7 @@ impl Analyzer {
             });
         }
         for (expr, Field { ty, name, .. }) in arr.iter().zip(&script.out_fields) {
-            self.check_missmatch_type(expr, ty, format!("in out field {}", name))?;
+            self.check_mismatch_type(expr, &ty, format!("in out field {}", name))?;
         }
 
         Ok(())
@@ -205,3 +206,6 @@ impl Analyzer {
         }
     }
 }
+
+#[cfg(test)]
+mod tests;
